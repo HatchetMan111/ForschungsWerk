@@ -168,8 +168,12 @@ bash -c "$(wget --no-cache --no-cookies -qLO - https://raw.githubusercontent.com
 - **Mock-PVE-Harness:** **201 passed / 0 failed** – u. a. One-Liner-Formen (`$0`-Fallback, `--`, Copy-Paste-Quotes), Storage-Wahl mit Reserve/Fallback, Template-Arch-Filter, ID-Kollision mit VM, `pct create`-Argumente, gepushtes Inner-Script (Syntax + erwartete Schritte), Update erhält Port/Daten, gestoppter CT wird gestartet, Status, Uninstall-Schutz.
 - **shellcheck** (`-S warning`) für Installer, Inner-Script und Harness: sauber.
 
-**Live auf ProxSmartHome (wird nach dem Test ergänzt):**
-- _Ausstehend: Installation über den veröffentlichten One-Liner, CT-ID/IP, Reboot- und Update-Test, UI-Check gegen die Live-Instanz._
+**Live auf ProxSmartHome (2026-12-29, Proxmox VE 9.1.1, Commit `9058e38`):**
+- **Installation über den veröffentlichten One-Liner:** Exit 0. Der Installer wählte **CT 200 `forschungswerk`** mit **10.120.1.37** (DHCP), Storage `local` (Fallback, da der Thin-Pool weniger als 25 % frei hatte; Warnung im Log), 2 vCPU, 4096 MB RAM, 1024 MB Swap, 12 GB Disk, unprivilegiert, `onboot=1`, `nesting=1,keyctl=1`. Admin-Konto wurde angelegt und in der Zusammenfassung ausgegeben; `/health` meldete `{"status":"ok","app":"ForschungsWerk","version":"1.0.0","feynman_version":"0.5.92","configured":false}`.
+- **Playwright `harness/ui_check.py` gegen die Live-Instanz:** **156 PASS / 0 FAIL / 1 WARN** (der Hinweis ist der absichtlich übersprungene funktionale Workflow-Lauf, weil noch kein OpenRouter-Key hinterlegt ist – den echten Lauf testet der Nutzer selbst). Abgedeckt: Login, Projektanlage, automatischer Thread, deaktivierte Workflow-Chips + Setup-Hinweis ohne Key, Modellwahl (443 Modelle), Layout 320–1920 px ohne Überlauf, Touch-Ziele/Inputs, Manifest/Icons/Metas, Service Worker und Offline-Shell mit Offline-Meldung über einen SSH-Tunnel auf `localhost`.
+- **Reboot-Test:** `pct reboot 200` → Exit 0; Dienst `forschungswerk` wieder `active`, `/health` vom Host HTTP 200, IP unverändert, Uptime zurückgesetzt.
+- **Update-Test:** veröffentlichter One-Liner mit `-- --update` → Exit 0. Admin-Passwort-Hash, Nutzer, Projekte/Threads und Projektordner blieben unverändert; die ausgelieferten Dateien (`main.py`, `index.html`, CSS-Bundle) stimmen per SHA256 mit dem lokalen Stand überein; Dienst und `/health` grün.
+- Die während der UI-Checks angelegten Testprojekte wurden danach gelöscht; die Live-Instanz ist leer, ohne Key und bereit für den ersten eigenen OpenRouter-Lauf.
 
 ## Entwicklung
 
