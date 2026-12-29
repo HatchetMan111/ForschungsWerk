@@ -1326,7 +1326,7 @@ do_status() {
   fi
 
   local data_info=""
-  data_info=$(pct exec "$ct_id" -- sh -c 'du -sh /var/lib/forschungswerk 2>/dev/null | awk "{print \$1}"' 2>/dev/null | tr -d '[:space:]' || true)
+  data_info=$(pct exec "$ct_id" -- sh -c 'du -sh /var/lib/forschungswerk 2>/dev/null | cut -f1' 2>/dev/null | tr -d '[:space:]' || true)
   if [[ -n "$data_info" ]]; then
     info "Daten:      ${DATA_DIR} (${data_info})"
   fi

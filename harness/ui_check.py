@@ -190,21 +190,45 @@ def main() -> int:
         page.click('.modal button:has-text("Projekt anlegen")')
         page.wait_for_url("**/p/**", timeout=15000)
         wait_ready(page)
-        page.wait_for_timeout(1200)
+        page.wait_for_timeout(600)
         project_url = page.url.split("?")[0]
         check("Projektseite geöffnet", "/p/" in page.url)
-        check("Thread wurde automatisch angelegt", page.locator(".thread-item").count() >= 1)
-        check("Workflow-Karten im leeren Chat sichtbar", page.locator(".workflow-card").count() >= 4)
+        # Auf echten Instanzen kann der erste Projekt-Load inkl. Auto-Thread
+        # länger dauern als lokal – deshalb gezielt auf die Elemente warten.
+        try:
+            page.wait_for_selector(".thread-item", timeout=15000)
+            has_thread = True
+        except Exception:
+            has_thread = False
+        check("Thread wurde automatisch angelegt", has_thread)
+        try:
+            page.wait_for_selector(".workflow-card", timeout=15000)
+            has_cards = page.locator(".workflow-card").count() >= 4
+        except Exception:
+            has_cards = False
+        check("Workflow-Karten im leeren Chat sichtbar", has_cards)
         page.screenshot(path=str(shots / "03-project-empty-1440.png"))
 
-        # Workflow-Modal testen (öffnen + schließen)
-        page.locator('.wf-chip:has-text("Literaturreview")').first.click()
-        page.wait_for_selector(".modal", timeout=5000)
-        check("Workflow-Modal öffnet", page.locator(".modal textarea").count() == 1)
-        page.fill(".modal textarea", "Testthema")
-        page.screenshot(path=str(shots / "04-workflow-modal-1440.png"))
-        page.click('.modal button:has-text("Abbrechen")')
-        page.wait_for_timeout(300)
+        # Workflow-Modal testen (öffnen + schließen) – nur wenn konfiguriert;
+        # ohne Key sind die Workflow-Buttons absichtlich deaktiviert.
+        meta = page.evaluate("async () => (await fetch('/api/meta')).json()")
+        configured = bool(meta.get("configured"))
+        if configured:
+            page.locator('.wf-chip:has-text("Literaturreview")').first.click()
+            page.wait_for_selector(".modal", timeout=5000)
+            check("Workflow-Modal öffnet", page.locator(".modal textarea").count() == 1)
+            page.fill(".modal textarea", "Testthema")
+            page.screenshot(path=str(shots / "04-workflow-modal-1440.png"))
+            page.click('.modal button:has-text("Abbrechen")')
+            page.wait_for_timeout(300)
+        else:
+            try:
+                page.locator(".setup-banner, .setup-inline").first.wait_for(state="visible", timeout=8000)
+                has_setup_hint = True
+            except Exception:
+                has_setup_hint = False
+            check("Ohne Key: Setup-Banner sichtbar", has_setup_hint)
+            check("Ohne Key: Workflow-Buttons deaktiviert", page.locator(".wf-chip").first.is_disabled())
 
         # Modellwahl-Modal testen
         page.locator(".model-trigger").first.click()
@@ -221,9 +245,8 @@ def main() -> int:
         page.wait_for_timeout(250)
 
         # Funktionaler Workflow (nur wenn Backend konfiguriert ist)
-        meta = page.evaluate("async () => (await fetch('/api/meta')).json()")
         functional_done = False
-        if meta.get("configured") and not args.skip_functional:
+        if configured and not args.skip_functional:
             page.locator('.wf-chip:has-text("Deep Research")').first.click()
             page.wait_for_selector(".modal textarea", timeout=5000)
             page.fill(".modal textarea", "Testthema zu Tool und Artefakt")
