@@ -1,0 +1,33 @@
+[Unit]
+Description=ForschungsWerk – Research Studio auf Basis von Feynman
+Documentation=https://github.com/HatchetMan111/ForschungsWerk
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=forschungswerk
+Group=forschungswerk
+WorkingDirectory=/opt/forschungswerk/backend
+EnvironmentFile=/opt/forschungswerk/.env.runtime
+ExecStart=/opt/forschungswerk/.venv/bin/uvicorn forschungswerk.main:app --host 0.0.0.0 --port ${FW_PORT} --proxy-headers --no-server-header
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+
+# Härtung für den unprivilegierten Dienst
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/forschungswerk
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target
